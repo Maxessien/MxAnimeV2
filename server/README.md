@@ -51,7 +51,15 @@ The client uses the `/show` routes:
 | `POST` | `/show/ep` | Resolve episode torrent candidates |
 | `GET` | `/show/download` | Start an asynchronous download task |
 | `GET` | `/show/status/:id` | Poll task status and receive the completed media URL |
-| `GET` | `/show/tasks` | List active tasks with the configured admin key |
+
+The `/admin` routes require `Authorization: Bearer <JWT>` signed with
+`ADMIN_KEY`:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/admin/tasks` | List active tasks, including task IDs |
+| `DELETE` | `/admin/task/:id` | Cancel an active task |
+| `DELETE` | `/admin/stage?stage=<stage>&task_id=<id>` | Cancel a task stage |
 
 The server calls the Python sidecar’s `/task` and `/status` endpoints for
 PikPak operations.

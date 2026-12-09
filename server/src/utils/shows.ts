@@ -20,13 +20,15 @@ const handler = async<T>(res: Response, cb: () => Promise<T | Response>): Promis
   }
 };
 
-const signalPromise = async(signal: AbortSignal) => {
-  let resolve = false
+const signalPromise = (signal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    if (signal.aborted) {
+      resolve()
+      return
+    }
 
-  signal.onabort = (_) => resolve = true
-
-  while (!resolve) {}
-}
+    signal.addEventListener("abort", () => resolve(), { once: true })
+  })
 
 const getDlControllerWithThrow = (id: number) => {
   const controller = downloadAbortControllers.get(id)

@@ -101,7 +101,8 @@ const downloadEpisode = async (req: Request, res: Response) =>
       signalPromise(globalController.signal)
     ])
       .catch((error) => {
-      console.error("Episode download task failed:", error);
+        console.error("Episode download task failed:", error);
+        if (!downloadTasks.has(taskId)) return
         downloadTasks.set(taskId, {
           status: "error",
           progress: 0,
@@ -140,11 +141,15 @@ const getDownloadStatus = async (req: Request, res: Response) =>
       } as any);
 
       downloadTasks.delete(Number(taskId));
+      downloadAbortControllers.delete(Number(taskId));
 
       return res.status(SUCCESS.OK).json({ episode, status });
     }
 
-    if (status.status === "error") downloadTasks.delete(Number(taskId));
+    if (status.status === "error") {
+      downloadTasks.delete(Number(taskId));
+      downloadAbortControllers.delete(Number(taskId));
+    }
     const {epInfo, progress, filename} = status
 
     return res.status(SUCCESS.OK).json({ status: {
