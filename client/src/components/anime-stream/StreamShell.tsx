@@ -1,11 +1,13 @@
-import { JSX, useEffect, useRef } from "react";
+import { JSX, useEffect, useRef, useState } from "react";
 import NotFound from "@/components/layout/NotFound";
 import { useSearchParams } from "wouter";
 import BackBtn from "@/components/layout/BackBtn";
 import { MdFullscreen, MdFullscreenExit } from "react-icons/md";
+import { platform } from "@tauri-apps/plugin-os";
 
 const StreamShell = ({player}: {player: JSX.Element}) => {
   const [searchParam, setSearchParam] = useSearchParams();
+  const [androidFullscreen, setAndroidFullscreen] = useState(false)
 
   const malId = searchParam.get("mal_id");
   const ep = searchParam.get("ep");
@@ -55,7 +57,11 @@ const StreamShell = ({player}: {player: JSX.Element}) => {
   const playerWrapperRef = useRef<HTMLDivElement | null>(null)
 
   const toggleFullScreen = async () => {
-    console.log(document.fullscreenElement)
+    if (platform() === "android") {
+      setAndroidFullscreen(prev => !prev)
+      return
+    }
+
     const isFullScreen =
       playerWrapperRef.current && document.fullscreenElement === playerWrapperRef.current
 
@@ -97,16 +103,24 @@ const StreamShell = ({player}: {player: JSX.Element}) => {
         {/* Video Player Area */}
         <div className="lg:col-span-3 flex flex-col gap-4">
           <div
-            ref={playerWrapperRef}
-            className="relative aspect-video w-full bg-black border border-card-border rounded-xl shadow-xl overflow-hidden group"
-          >
-            <button className="z-999 absolute p-2 rounded-full bg-primary/50 hover:bg-primary/90 top-1/2 right-1 -translate-y-1/2 font-semibold text-shadow-lg" onClick={toggleFullScreen}>
-              {Boolean(playerWrapperRef.current) &&
-                document.fullscreenElement === playerWrapperRef.current ?
-                <MdFullscreenExit size={20} /> :
-                <MdFullscreen size={20} />}
-            </button>
-            {player}
+            style={platform() === "android" && androidFullscreen ? {
+              width: "100vw",
+            } : {}}
+            className={`w-full bg-black ${platform() === "android" && androidFullscreen ?
+              "fixed top-0 left-0 h-screen z-99999 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+              : ""}`}>
+            <div
+              ref={playerWrapperRef}
+              className="relative aspect-video w-full border border-card-border rounded-xl shadow-xl overflow-hidden group"
+            >
+              <button className="z-999 absolute p-2 rounded-full bg-primary/50 hover:bg-primary/90 top-1/2 right-1 -translate-y-1/2 font-semibold text-shadow-lg" onClick={toggleFullScreen}>
+                {Boolean(playerWrapperRef.current) &&
+                  document.fullscreenElement === playerWrapperRef.current ?
+                  <MdFullscreenExit size={20} /> :
+                  <MdFullscreen size={20} />}
+              </button>
+              {player}
+            </div>
           </div>
 
           {/* Quick Player Navigation Controls */}
