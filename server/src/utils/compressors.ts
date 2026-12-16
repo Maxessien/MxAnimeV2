@@ -71,8 +71,22 @@ const compressWithCl = async (
     const inputFile = createReadStream(input);
     await cloudConvert.tasks.upload(uploadTask, inputFile);
   }
-  prog(45);
-  const waitedJob = await cloudConvert.jobs.wait(job.id);
+  prog(45); 
+  let retries = 3;
+  let waiter = async() => {
+    try {
+      const waitedJob = await cloudConvert.jobs.wait(job.id);
+      return waitedJob
+    } catch {
+      if (retries <= 0) return
+      retries--
+      waiter()
+    }
+  }
+
+  const waitedJob = await waiter()
+
+  if (!waitedJob) throw new Error("Waiter Job Failed")
 
   if (waitedJob.status === "error") throw new Error("Job Failed");
 
