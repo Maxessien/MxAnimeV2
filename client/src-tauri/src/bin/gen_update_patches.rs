@@ -30,9 +30,14 @@ static V0_2_9: Version = Version {
     file_url: "https://github.com/Maxessien/MxAnimeV2/releases/download/v0.2.9/MxAnime_0.2.9.apk",
 };
 
+static V0_3_0: Version = Version {
+    tag: "v0_3_0",
+    file_url: "https://github.com/Maxessien/MxAnimeV2/releases/download/v0.3.0/MxAnime_0.3.0.apk",
+};
+
 #[tokio::main]
 async fn main() {
-    let versions = [&V0_2_5, &V0_2_8, &V0_2_9];
+    let versions = [&V0_2_5, &V0_2_8, &V0_2_9, &V0_3_0];
     let cl = Client::new();
     let curr_dir = current_dir().unwrap();
     let arg: Vec<String> = args().collect();
