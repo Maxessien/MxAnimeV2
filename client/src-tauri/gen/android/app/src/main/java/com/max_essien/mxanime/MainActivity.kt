@@ -10,17 +10,25 @@ import android.os.Environment
 import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.FrameLayout
 import androidx.activity.enableEdgeToEdge
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 class MainActivity : TauriActivity() {
   private var customView: View? = null
   private var customViewCallback: WebChromeClient.CustomViewCallback? = null
   private var fullscreenContainer: FrameLayout? = null
+  private var hadFullscreenWindowFlag = false
+  private var wereStatusBarsVisible = true
+  private var wasNavigationBarVisible = true
 
   companion object {
     private const val STORAGE_PERMISSION_REQUEST_CODE = 1001
@@ -124,6 +132,15 @@ class MainActivity : TauriActivity() {
           return
         }
 
+        val windowDecorView = window.decorView
+        val rootInsets = ViewCompat.getRootWindowInsets(windowDecorView)
+        hadFullscreenWindowFlag =
+          window.attributes.flags and WindowManager.LayoutParams.FLAG_FULLSCREEN != 0
+        wereStatusBarsVisible =
+          rootInsets?.isVisible(WindowInsetsCompat.Type.statusBars()) ?: true
+        wasNavigationBarVisible =
+          rootInsets?.isVisible(WindowInsetsCompat.Type.navigationBars()) ?: true
+
         customView = view
         customViewCallback = callback
 
@@ -137,6 +154,13 @@ class MainActivity : TauriActivity() {
 
         decorView.addView(fullscreenContainer)
         webView.visibility = View.GONE
+
+        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        WindowCompat.getInsetsController(window, windowDecorView).apply {
+          systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+          hide(WindowInsetsCompat.Type.systemBars())
+        }
       }
 
       override fun onHideCustomView() {
@@ -146,6 +170,26 @@ class MainActivity : TauriActivity() {
         fullscreenContainer?.let { decorView.removeView(it) }
         fullscreenContainer = null
         customView = null
+
+        if (hadFullscreenWindowFlag) {
+          window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        } else {
+          window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        }
+
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+          systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+          if (wereStatusBarsVisible) {
+            show(WindowInsetsCompat.Type.statusBars())
+          } else {
+            hide(WindowInsetsCompat.Type.statusBars())
+          }
+          if (wasNavigationBarVisible) {
+            show(WindowInsetsCompat.Type.navigationBars())
+          } else {
+            hide(WindowInsetsCompat.Type.navigationBars())
+          }
+        }
 
         customViewCallback?.onCustomViewHidden()
         customViewCallback = null
