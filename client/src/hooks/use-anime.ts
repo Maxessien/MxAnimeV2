@@ -49,8 +49,9 @@ export const useTopAnime = (
 };
 
 export const useSeasonsNow = (page = 1) => {
+  const currentYear = (new Date()).getFullYear()
   return useQuery<PaginatedSearchResponse>({
-    queryKey: ["seasons-now", page],
+    queryKey: ["seasons-now", page, currentYear],
     queryFn: async () => {
       const currSeason = (()=> {
         const month = new Date().getMonth(); // 0-indexed (Jan = 0, Dec = 11)
@@ -61,7 +62,7 @@ export const useSeasonsNow = (page = 1) => {
         return "FALL";                                 // Oct, Nov, Dec
       })()
       return await
-        getAnimeList(page, "All", (new Date()).getFullYear(), currSeason, ["TRENDING_DESC", "POPULARITY_DESC"], "All", undefined, 6)
+        getAnimeList(page, "All", currentYear, currSeason, ["TRENDING_DESC", "POPULARITY_DESC"], "All", undefined, 6)
     },
     staleTime: 60 * 60 * 1000,
     refetchOnWindowFocus: false,

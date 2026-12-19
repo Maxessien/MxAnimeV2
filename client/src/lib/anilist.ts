@@ -345,14 +345,10 @@ export async function getAnimeList(
   perPage: number = 30,
 ): Promise<PaginatedSearchResponse> {
   const now = new Date().getFullYear();
-
-  // Escape quoted strings
-  if (searchQuery?.startsWith('"')) searchQuery = searchQuery.slice(1);
-  if (searchQuery?.endsWith('"'))
-    searchQuery = searchQuery.slice(0, searchQuery.length - 1);
+  const hasSearchQuery = Boolean(searchQuery);
 
   const query = `
-    query {
+    query ${hasSearchQuery ? "($search: String)" : ""} {
       Page(page: ${page}, perPage: ${perPage}) {
         pageInfo {
           currentPage
@@ -368,7 +364,7 @@ export async function getAnimeList(
           endDate_lesser: ${now}1231
           status_in: [${status === "All" ? ANIME_STATUS : status}]
           ${season === "All" ? "" : `season: ${season}`}
-          ${searchQuery ? `search: "${searchQuery}"` : ""}
+          ${hasSearchQuery ? "search: $search" : ""}
           type: ANIME
         ) {
           startDate {
@@ -397,6 +393,7 @@ export async function getAnimeList(
     data: { data, errors },
   } = await axios.post<AniListGraphQLSearchResponse>(ANILIST_GRAPHQL_ENDPOINT, {
     query,
+    ...(hasSearchQuery ? { variables: { search: searchQuery } } : {}),
   });
 
   if (!data || !data.Page || errors)

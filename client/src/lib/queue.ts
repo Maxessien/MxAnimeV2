@@ -56,9 +56,12 @@ const MAX_DL = 1
 
 class OngoingDlQueue extends Queue<OngoingDl> {
   maxCapacity: number
+  currentQuantity: number
+  
   constructor() {
     super();
     this.maxCapacity = MAX_DL
+    this.currentQuantity = 0
   }
 
   setMaxCapacity(val: number) {

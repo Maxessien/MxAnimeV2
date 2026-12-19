@@ -73,7 +73,7 @@ function callDlLoop(
     >
 ) {
   while (
-    ongoingDownloadQueue.getElements.length < ongoingDownloadQueue.maxCapacity &&
+    ongoingDownloadQueue.currentQuantity < ongoingDownloadQueue.maxCapacity &&
     downloadQueue.getElements.length > 0
   ) {
     downloadAnime(mutateAsync);
@@ -89,6 +89,7 @@ async function downloadAnime(
   >,
 ) {
   const info = downloadQueue.pop();
+  ongoingDownloadQueue.currentQuantity++
   const safeTitle = info.title.replace(/[<>:"/\\|?*]/g, "_");
 
   const { mal_id, episode } = info;
@@ -222,6 +223,7 @@ async function downloadAnime(
       ongoingDownloadQueue.removeById(ongoingAdded.taskId);
     toast.error(`${info.title} - Episode ${episode.ep} download failed`);
   } finally {
+    ongoingDownloadQueue.currentQuantity--
     return callDlLoop(mutateAsync);
   }
 }
