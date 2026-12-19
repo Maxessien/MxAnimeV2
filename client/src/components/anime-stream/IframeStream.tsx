@@ -1,4 +1,5 @@
 import { constructStreamUrl } from "@/lib/utils";
+import { IframePlayer } from "@/components/layout/IframePlayer";
 import { useSearchParams } from "wouter";
 
 const IframeStream = () => {
@@ -17,11 +18,8 @@ const IframeStream = () => {
   const iframeUrl = constructStreamUrl(malId, ep);
 
   return (
-    <iframe
+    <IframePlayer
       src={iframeUrl}
-      className="absolute z-99 inset-0 w-full h-full border-0"
-      allowFullScreen
-      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
       title={`${title ?? "Anime"} Episode ${ep}`}
     />
   )

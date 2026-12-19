@@ -97,40 +97,46 @@ export class AnilinkService {
     );
     if (!rawMedia) return null;
 
-
     // Filter non-anime relations and map node fields
-    const animeEdges: AnimeRelationEdge[] = (rawMedia.relations?.edges ?? [])
-      .filter(
-        (edge) =>
-          edge.node?.type === "ANIME" && ANIME_FORMATS.has(edge.node?.format)
-          && edge.node?.format !== "MUSIC",
-      );
+    const animeEdges: AnimeRelationEdge[] = (
+      rawMedia.relations?.edges ?? []
+    ).filter(
+      (edge) =>
+        edge.node?.type === "ANIME" &&
+        ANIME_FORMATS.has(edge.node?.format) &&
+        edge.node?.format !== "MUSIC",
+    );
 
     // Traverse prequel relations to determine TV season number
     const seasonNumber = await this.calculateSeasonNumber(rawMedia);
 
-    const epCount = rawMedia.episodes ??
-    rawMedia.nextAiringEpisode.episode ??
-    rawMedia.airingSchedule.nodes
-    .reduce(
-      (prev, curr) => prev.episode > curr.episode ? prev : curr, { episode: 0 }
-    ).episode
+    const epCount =
+      rawMedia.episodes ??
+      rawMedia.nextAiringEpisode.episode ??
+      rawMedia.airingSchedule.nodes.reduce(
+        (prev, curr) => (prev.episode > curr.episode ? prev : curr),
+        { episode: 0 },
+      ).episode;
 
     const schedule =
       rawMedia.airingSchedule.nodes.length === 0 &&
       rawMedia.status === "FINISHED"
-      ? this.constructAiringSchedule(epCount, rawMedia.startDate, rawMedia.endDate)
-        : (
-          rawMedia.airingSchedule.nodes.length < epCount ?
-            this.constructAiringSchedule(
-              epCount, rawMedia.startDate, rawMedia.endDate
-            ) :
-          rawMedia.airingSchedule.nodes
-        );
+        ? this.constructAiringSchedule(
+            epCount,
+            rawMedia.startDate,
+            rawMedia.endDate,
+          )
+        : rawMedia.airingSchedule.nodes.length < epCount
+          ? this.constructAiringSchedule(
+              epCount,
+              rawMedia.startDate,
+              rawMedia.endDate,
+            )
+          : rawMedia.airingSchedule.nodes;
 
     return {
       ...rawMedia,
-      airingSchedule: {nodes: schedule},
+      airingSchedule: { nodes: schedule },
       seasonNumber,
       relations: {
         edges: animeEdges,
@@ -336,9 +342,14 @@ export async function getAnimeList(
   sorts: AnimeSort[],
   status: MediaStatus | "All",
   searchQuery?: string,
-  perPage: number = 30
+  perPage: number = 30,
 ): Promise<PaginatedSearchResponse> {
-  const now = new Date().getFullYear()
+  const now = new Date().getFullYear();
+
+  // Escape quoted strings
+  if (searchQuery?.startsWith('"')) searchQuery = searchQuery.slice(1);
+  if (searchQuery?.endsWith('"'))
+    searchQuery = searchQuery.slice(0, searchQuery.length - 1);
 
   const query = `
     query {
@@ -380,15 +391,27 @@ export async function getAnimeList(
         }
       }
     }
-  `
+  `;
 
-  const { data: { data, errors } } = await axios.post<AniListGraphQLSearchResponse>(ANILIST_GRAPHQL_ENDPOINT, { query })
+  const {
+    data: { data, errors },
+  } = await axios.post<AniListGraphQLSearchResponse>(ANILIST_GRAPHQL_ENDPOINT, {
+    query,
+  });
 
-  if (!data || !data.Page || errors) throw new Error(errors?.[0]?.message ?? "No data returned")
+  if (!data || !data.Page || errors)
+    throw new Error(errors?.[0]?.message ?? "No data returned");
 
   return {
-    pageInfo: data.Page.pageInfo ??
-      { currentPage: page, hasNextPage: false, lastPage: page, perPage, total: page },
-    data: data.Page.media.filter(v=> v.idMal) as PaginatedSearchResponse["data"]
-  }
+    pageInfo: data.Page.pageInfo ?? {
+      currentPage: page,
+      hasNextPage: false,
+      lastPage: page,
+      perPage,
+      total: page,
+    },
+    data: data.Page.media.filter(
+      (v) => v.idMal,
+    ) as PaginatedSearchResponse["data"],
+  };
 }

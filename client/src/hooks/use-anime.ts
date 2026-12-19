@@ -61,7 +61,7 @@ export const useSeasonsNow = (page = 1) => {
         return "FALL";                                 // Oct, Nov, Dec
       })()
       return await
-        getAnimeList(page, "All", 2026, currSeason, ["TRENDING_DESC", "POPULARITY_DESC"], "All", undefined, 6)
+        getAnimeList(page, "All", (new Date()).getFullYear(), currSeason, ["TRENDING_DESC", "POPULARITY_DESC"], "All", undefined, 6)
     },
     staleTime: 60 * 60 * 1000,
     refetchOnWindowFocus: false,

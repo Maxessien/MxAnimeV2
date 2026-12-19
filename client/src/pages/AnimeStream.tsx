@@ -45,7 +45,7 @@ export const AnimeStreamLocal = () => {
     <VideoPlayer
       source={entry?.episode.path || ""}
       title={`${title ?? "Download"} - EP ${ep ?? "N/A"}`}
-      startTimeSec={watchHistory.find(v=> v.episode.toString() === ep)?.watchTimeSec || 0}
+      startTimeSec={watchHistory.find(v=> v.episode.toString() === ep.toString() && v.malId === malId)?.watchTimeSec || 0}
       updateWatchHistory={(watchTimeSec, duration) => {
         updateHistory.mutateAsync((history) => {
           const isUpdate = history.find(filterFn);
