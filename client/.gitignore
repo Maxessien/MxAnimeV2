@@ -7,6 +7,7 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 cmt.txt
+issues.md
 
 node_modules
 dist

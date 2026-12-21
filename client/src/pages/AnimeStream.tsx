@@ -47,7 +47,7 @@ export const AnimeStreamLocal = () => {
       title={`${title ?? "Download"} - EP ${ep ?? "N/A"}`}
       startTimeSec={watchHistory.find(v=> v.episode.toString() === ep.toString() && v.malId === malId)?.watchTimeSec || 0}
       updateWatchHistory={(watchTimeSec, duration) => {
-        updateHistory.mutateAsync((history) => {
+        updateHistory.mutateAsync({filter: (history) => {
           const isUpdate = history.find(filterFn);
 
           const newVal: WatchHistory = isUpdate
@@ -62,7 +62,7 @@ export const AnimeStreamLocal = () => {
 
           const filtered = history.filter((v) => !filterFn(v));
           return [...filtered, newVal];
-        });
+        }});
       }}
     />
   );

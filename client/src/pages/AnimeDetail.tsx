@@ -65,12 +65,12 @@ export default function AnimeDetail() {
 
     try {
       if (isSaved) {
-        await removeSavedAnime.mutateAsync((saved) =>
-          saved.filter((item) => item.media.idMal !== anime.mal_id),
+        await removeSavedAnime.mutateAsync({filter: (saved) =>
+          saved.filter((item) => item.media.idMal !== anime.mal_id)}
         );
         toast.success("Removed from saved anime");
       } else {
-        await saveAnime.mutateAsync(animeToSaved(anime));
+        await saveAnime.mutateAsync({anime: animeToSaved(anime)});
         toast.success("Saved anime");
       }
     } catch (error) {

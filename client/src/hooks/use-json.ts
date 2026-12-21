@@ -6,10 +6,12 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 
 export type JsonFiles = "downloads" | "saved" | "history";
+
+export type JsonData<T> = { waitTime?: number } & ({anime: T[]} | {anime: T})
 
 export function useJson<T>({
   queryOptions,
@@ -27,11 +29,11 @@ export function useJson<T>({
   addOptions?: MutateOptions<
     void,
     Error,
-    T[] | T,
+    JsonData<T>,
     void
   >;
-  removeOptions?: MutateOptions<void, Error, (v: T[]) => T[], void>;
-  clearOptions?: MutateOptions;
+  removeOptions?: MutateOptions<void, Error, {filter: (v: T[]) => T[], waitTime?: number}, void>;
+  clearOptions?: MutateOptions<void, Error, number | undefined, void>;
   type: JsonFiles;
 }) {
   const [json, setJson] = useState<T[]>([]);
@@ -42,17 +44,36 @@ export function useJson<T>({
     queryFn: ({ queryKey }) => getDownloads(queryKey[0] + ".json"),
   });
 
+  const queryIsFetchingRef = useRef(query.isFetching)
+  queryIsFetchingRef.current = query.isFetching
+
+  const wait = async (waitTime: number, checkInterval: number = 500) => {
+    const check = checkInterval < waitTime ? checkInterval : (waitTime / 5)
+    
+    await new Promise<void>((res) => {
+      let interval = setInterval(() => {
+        if (waitTime <= 0 || !queryIsFetchingRef.current) {
+          clearInterval(interval)
+          res()
+        }
+        waitTime -= check
+      }, check)
+    })
+  }
+
   const add = useMutation<
     void,
     Error,
-    T[] | T,
+    JsonData<T>,
     void
-  >({
+    >({
+    onError: ()=>{ toast.error("Couldn't save changes") },
     ...addOptions,
-    mutationFn: async (anime) => {
+    mutationFn: async ({anime, waitTime = 10_000}) => {
+      await wait(waitTime)
       if (query.isFetching) {
         toast.error("Fetching local store...");
-        return
+        throw new Error("local store in read state")
       };
 
       const parsedAnime = Array.isArray(anime) ? anime : [anime];
@@ -66,12 +87,13 @@ export function useJson<T>({
     retry: 3,
   });
 
-  const remove = useMutation<void, Error, (v: T[]) => T[], void>({
+  const remove = useMutation<void, Error, {filter: (v: T[]) => T[], waitTime?: number}, void>({
     ...removeOptions,
-    mutationFn: async (filter: (v: T[]) => T[]) => {
+    mutationFn: async ({filter, waitTime = 10_000}) => {
+      await wait(waitTime)
       if (query.isFetching) {
         toast.error("Fetching local store...");
-        return
+        throw new Error("Local store in read state")
       };
 
       await invoke("save_json_file", {
@@ -85,14 +107,15 @@ export function useJson<T>({
 
   const clear = useMutation({
     ...clearOptions,
-    mutationFn: async () => {
+    mutationFn: async (waitTime?: number) => {
+      await wait(waitTime || 10_000)
       if (query.isFetching) {
         toast.error("Fetching local store...");
-        return
+        throw new Error("Local store in read state")
       };
 
-      setJson([]);
       await invoke("save_json_file", { json: "[]", file: `${type}.json` });
+      setJson([]);
     },
     retry: 3,
   });

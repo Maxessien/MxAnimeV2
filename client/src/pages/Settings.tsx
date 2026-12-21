@@ -132,7 +132,7 @@ export default function Settings({ settings, setSettings }: {
             </div>
           </div>
           <button
-            onClick={() => clearHistory.mutateAsync()}
+            onClick={() => clearHistory.mutateAsync(10_000)}
             disabled={history.length === 0}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-muted hover:bg-destructive hover:text-destructive-foreground disabled:opacity-40 disabled:hover:bg-muted disabled:hover:text-muted-foreground transition-colors"
           >

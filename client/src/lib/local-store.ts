@@ -1,5 +1,4 @@
 import { DownloadStatus } from "@/types/apiResponses";
-import { UseMutateAsyncFunction } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
 import axios from "axios";
 import { toast } from "react-toastify";
@@ -10,6 +9,8 @@ import {
 } from "@tauri-apps/plugin-notification";
 import { RecentEpisode } from "@/types/anilist";
 import { Anime } from "@/types/jikan";
+import { useJson } from "@/hooks/use-json";
+
 
 export const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -65,12 +66,7 @@ async function getDownloads<T>(subPath: string) {
 }
 
 function callDlLoop(
-  mutateAsync: UseMutateAsyncFunction<
-    void,
-    Error,
-    AnimeSummary | AnimeSummary[],
-    void
-    >
+  mutateAsync: ReturnType<typeof useJson<AnimeSummary>>["add"]["mutateAsync"]
 ) {
   while (
     ongoingDownloadQueue.currentQuantity < ongoingDownloadQueue.maxCapacity &&
@@ -81,12 +77,7 @@ function callDlLoop(
 }
 
 async function downloadAnime(
-  mutateAsync: UseMutateAsyncFunction<
-    void,
-    Error,
-    AnimeSummary | AnimeSummary[],
-    void
-  >,
+  mutateAsync: ReturnType<typeof useJson<AnimeSummary>>["add"]["mutateAsync"],
 ) {
   const info = downloadQueue.pop();
   ongoingDownloadQueue.currentQuantity++
@@ -185,7 +176,7 @@ async function downloadAnime(
       });
 
       if (path)
-        await mutateAsync({
+        await mutateAsync({anime: {
           ...info,
           imagePath: imgPath,
           episode: {
@@ -194,7 +185,7 @@ async function downloadAnime(
             season: episode.season,
             quality: episode.quality,
           },
-        });
+        }});
 
       if (granted)
         sendNotification({

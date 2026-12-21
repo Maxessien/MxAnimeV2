@@ -100,10 +100,12 @@ const DownloadDetails = () => {
       await invoke("delete_file", { path });
       setOptionsModal({ active: false, entry: null });
 
-      removeDl.mutateAsync((e) => e.filter((v) => v.episode.path !== path));
+      removeDl.mutateAsync({filter: (e) => e.filter((v) => v.episode.path !== path)});
       if (malId && ep)
-        removeHistory.mutateAsync((e) =>
-          e.filter((v) => v.malId == malId && v.episode == ep),
+        removeHistory.mutateAsync({
+          filter: (e) =>
+            e.filter((v) => v.malId == malId && v.episode == ep)
+          },
         );
 
       if (length === 1) navigate("/downloads?tab=downloads");

@@ -1,6 +1,6 @@
+import { useJson } from "@/hooks/use-json";
 import { AnimeSummary } from "@/lib/local-store";
 import { groupByMalId } from "@/lib/utils";
-import { UseMutationResult } from "@tanstack/react-query";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { DownloadIcon } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -10,12 +10,7 @@ const DlHistory = ({
   json,
 }: {
   json: AnimeSummary[];
-  remove: UseMutationResult<
-    void,
-    Error,
-    (v: AnimeSummary[]) => AnimeSummary[],
-    void
-  >;
+  remove: ReturnType<typeof useJson<AnimeSummary>>["remove"];
 }) => {
   const [errored, setErrored] = useState({ imgPath: false });
 
