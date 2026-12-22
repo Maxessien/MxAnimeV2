@@ -80,7 +80,7 @@ const compressWithCl = async (
     } catch {
       if (retries <= 0) return
       retries--
-      waiter()
+      return await waiter()
     }
   }
 
