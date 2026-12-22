@@ -1,5 +1,5 @@
 use futures_util::StreamExt;
-use reqwest::{Client, Response, StatusCode};
+use reqwest::{Client, Response};
 use serde::Serialize;
 use std::{
     collections::HashMap,
