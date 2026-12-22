@@ -10,6 +10,8 @@ use crate::utils::{CancelFlag, PauseFlag};
 use tauri::plugin::Builder as PluginBuilder;
 use tokio::sync::RwLock;
 
+const LATEST_UPDATE_URL: &str = "https://mxanimev2.vercel.app/downloads";
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[cfg(target_os = "android")]
@@ -39,7 +41,8 @@ pub fn run() {
                 "#,
                 )
                 .on_navigation(|_, url| {
-                    if url.scheme() == "tauri"
+                    if url.as_str() == LATEST_UPDATE_URL
+                        || url.scheme() == "tauri"
                         || url.host_str() == Some("tauri.localhost")
                         || url.host_str() == Some("localhost")
                     {
@@ -89,7 +92,8 @@ pub fn run() {
                 "#,
                 )
                 .on_navigation(|_, url| {
-                    if url.scheme() == "tauri"
+                    if url.as_str() == LATEST_UPDATE_URL
+                        || url.scheme() == "tauri"
                         || url.host_str() == Some("tauri.localhost")
                         || url.host_str() == Some("localhost")
                     {

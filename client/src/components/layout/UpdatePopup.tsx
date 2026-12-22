@@ -2,7 +2,7 @@ import { Download, X } from "lucide-react"
 import { Card, CardDescription, CardTitle } from "../ui/card"
 import { openUrl } from "@tauri-apps/plugin-opener"
 
-const LATEST_UPDATE_URL = "https://github.com/Maxessien/MxAnimeV2/releases/latest"
+const LATEST_UPDATE_URL = "https://mxanimev2.vercel.app/downloads"
 
 const UpdatePopup = ({hidePopup}: {hidePopup: ()=> void}) => {
   return (
