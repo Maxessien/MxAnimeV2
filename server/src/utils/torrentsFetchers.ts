@@ -131,14 +131,11 @@ const downloadTorrentToApify = async (magUri: string, ep: number) => {
 
   const { items } = await apifyClient
     .dataset<TorrentResultItems>(defaultDatasetId)
-    .listItems();
+    .listItems().catch(_=> {return {items: []}});
 
   const chosen = items.find((v) => {
     const anitomyParsed = anitomyParser(v.name);
     const pttParsed = pttParser(v.name);
-
-    console.log(pttParsed, anitomyParsed)
-    console.log("parsed")
 
     return (
       v.name &&
@@ -149,11 +146,11 @@ const downloadTorrentToApify = async (magUri: string, ep: number) => {
     );
   });
 
-  if (!chosen) throw new Error("Torrent not found");
-
+  if (chosen){
   const url = `https://api.apify.com/v2/key-value-stores/${defaultKeyValueStoreId}/records/${chosen.downloadKey}`
 
-  return { chosen: {...chosen, downloadUrl: url}, defaultKeyValueStoreId, defaultDatasetId };
+    return { chosen: { ...chosen, downloadUrl: url }, defaultKeyValueStoreId, defaultDatasetId };
+  }else return {chosen: null, defaultDatasetId, defaultKeyValueStoreId}
 };
 
 const getSubplTorrent = async (

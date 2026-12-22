@@ -172,7 +172,7 @@ const dlAndCompress = async (
   let url: string | null = null;
   let cleanUp: (() => Promise<void>) | null = null;
   let cleanUpApify: (() => Promise<void>) | null = null;
-
+  try {
   const defaultTask: Tasks = {
     status: "pending", epInfo, progress: 0,
     stage: { name: "Starting", service: "Server" }
@@ -214,11 +214,14 @@ const dlAndCompress = async (
         epInfo.episodeId,
       );
 
-      url = chosen.downloadUrl;
       cleanUpApify = ()=> (async() => {
-        await apifyClient.keyValueStore(defaultKeyValueStoreId).delete()
+        apifyClient.keyValueStore(defaultKeyValueStoreId).delete()
+          .catch(err => console.error(err))
         await apifyClient.dataset(defaultDatasetId).delete()
       })()
+      
+      if (!chosen) throw new Error("Torrent not found")
+      url = chosen.downloadUrl;
     } catch (err) {
       console.log(err);
     }
@@ -226,14 +229,22 @@ const dlAndCompress = async (
 
   if (url && typeof url === "string") {
     await compressTorrent({ url }, taskId, epInfo);
-    try {
-      if (cleanUp) await cleanUp();
-    } catch (err) {
-      console.log(err);
-    }
   } else {
     downloadTasks.set(taskId, { epInfo, progress: 0, status: "error", stage: null });
     throw new Error("Failed to download torrent");
+    }
+  } catch(error) {
+    console.error("Episode download task failed:", error);
+    if (!downloadTasks.has(taskId)) return
+    downloadTasks.set(taskId, {
+      status: "error",
+      progress: 0,
+      epInfo,
+      stage: null,
+    });
+  } finally {
+    if (cleanUp) cleanUp().catch(err => console.error(err))
+    if (cleanUpApify) cleanUpApify().catch(err => console.error(err))
   }
 };
 

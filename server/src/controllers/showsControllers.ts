@@ -99,17 +99,7 @@ const downloadEpisode = async (req: Request, res: Response) =>
     void Promise.race([
       dlAndCompress(taskId, epInfo, ep.magnetUri),
       signalPromise(globalController.signal)
-    ])
-      .catch((error) => {
-        console.error("Episode download task failed:", error);
-        if (!downloadTasks.has(taskId)) return
-        downloadTasks.set(taskId, {
-          status: "error",
-          progress: 0,
-          epInfo,
-          stage: null,
-        });
-    });
+    ]);
 
     return res
       .status(SUCCESS.CREATED)
