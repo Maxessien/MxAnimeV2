@@ -360,8 +360,8 @@ export async function getAnimeList(
         media(
           sort: [${sorts}]
           format_in: [${format === "All" ? FORMAT : format}]
-          startDate_greater: ${year === "All" ? "19000101" : `${now}0101`}
-          endDate_lesser: ${now}1231
+          startDate_greater: ${year === "All" ? "19000101" : `${year}0101`}
+          endDate_lesser: ${year === "All" ? `${now}1231` : `${year}1231`}
           status_in: [${status === "All" ? ANIME_STATUS : status}]
           ${season === "All" ? "" : `season: ${season}`}
           ${hasSearchQuery ? "search: $search" : ""}

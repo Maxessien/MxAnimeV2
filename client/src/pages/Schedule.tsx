@@ -129,7 +129,7 @@ export default function Schedule() {
               <div className="flex items-center justify-center gap-4 pt-8 border-t">
                 <button
                   onClick={() => {
-                    setSearchParams({ page: String(page - 1) });
+                    setSearchParams({ day, page: String(page - 1) });
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
                   disabled={page === 1}
@@ -144,7 +144,7 @@ export default function Schedule() {
                 </div>
                 <button
                   onClick={() => {
-                    setSearchParams({ page: String(page + 1) });
+                    setSearchParams({ day, page: String(page + 1) });
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
                   disabled={page === pageInfo.lastPage}
