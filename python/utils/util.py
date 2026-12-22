@@ -106,23 +106,24 @@ async def get_remaining_free_tasks(client: PikPakApi):
 async def pikpak_auth():
     if not PIKPAK_CREDENTIALS["is_active"]:
         parseEnvIntoCreds()
-    if len(PIKPAK_CREDENTIALS["creds"]) == 0 or PIKPAK_CREDENTIALS["curr_idx"] >= len(
-        PIKPAK_CREDENTIALS["creds"]
-    ):
-        raise PikpakAuthException
+    creds = PIKPAK_CREDENTIALS["creds"]
 
-    idx = PIKPAK_CREDENTIALS["curr_idx"]
+    while PIKPAK_CREDENTIALS["curr_idx"] < len(creds):
+        idx = PIKPAK_CREDENTIALS["curr_idx"]
+        curr_info = creds[idx]
+        if curr_info["remaining_use"] <= 0:
+            PIKPAK_CREDENTIALS["curr_idx"] += 1
+            continue
 
-    curr_info = PIKPAK_CREDENTIALS["creds"][idx]
+        pikpak = PikPakApi(
+            username=curr_info["username"], password=curr_info["passsword"]
+        )
+        await pikpak.login()
 
-    pikpak = PikPakApi(username=curr_info["username"], password=curr_info["passsword"])
+        if await get_remaining_free_tasks(pikpak) <= 0:
+            PIKPAK_CREDENTIALS["curr_idx"] += 1
+            continue
 
-    await pikpak.login()
-
-    remaining = await get_remaining_free_tasks(pikpak)
-
-    if remaining == 0:
-        PIKPAK_CREDENTIALS["curr_idx"] += 1
-        return await pikpak_auth()
-    else:
         return pikpak
+
+    raise PikpakAuthException

@@ -4,7 +4,7 @@ from typing import Union
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
-from models.types import PikPakFileInfo
+from models.types import PikPakFileInfo, PikpakAuthException
 from pikpakapi import PikPakApi, PikpakException
 from utils.util import PIKPAK_CREDENTIALS, parse_pikpak_info, pikpak_auth
 
@@ -23,23 +23,37 @@ asyncio.run(assign())
 
 @app.route("/task", methods=["POST"])
 async def add_task():
+    global pikpak
+
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "Request body must be a JSON object"}), 400
+
+    mag_uri = body.get("magUri")
+    if not isinstance(mag_uri, str) or not mag_uri.strip():
+        return jsonify({"error": "A non-empty magnet URI is required"}), 400
+
     try:
-        if (
-            PIKPAK_CREDENTIALS["creds"][PIKPAK_CREDENTIALS["curr_idx"]]["remaining_use"]
-            == 0
-        ):
-            PIKPAK_CREDENTIALS["curr_idx"] += 1
-            await pikpak_auth()
-        magUri = dict(request.get_json()).get("magUri")
-        if not magUri:
-            return jsonify("Magnet uri is missing"), 4
-        r = await pikpak.offline_download(file_url=magUri)
+        creds = PIKPAK_CREDENTIALS["creds"]
+        previous_idx = PIKPAK_CREDENTIALS["curr_idx"]
+        curr_idx = previous_idx
+        while curr_idx < len(creds) and creds[curr_idx]["remaining_use"] <= 0:
+            curr_idx += 1
 
-        PIKPAK_CREDENTIALS["creds"][PIKPAK_CREDENTIALS["curr_idx"]][
-            "remaining_use"
-        ] -= 1
+        if curr_idx >= len(creds):
+            raise PikpakAuthException
 
-        return jsonify(r.get("task")), 201
+        PIKPAK_CREDENTIALS["curr_idx"] = curr_idx
+        if curr_idx != previous_idx:
+            pikpak = await pikpak_auth()
+
+        account_idx = PIKPAK_CREDENTIALS["curr_idx"]
+        result = await pikpak.offline_download(file_url=mag_uri.strip())
+        creds[account_idx]["remaining_use"] -= 1
+
+        return jsonify(result.get("task")), 201
+    except PikpakAuthException:
+        return jsonify({"error": "No PikPak accounts have available task quota"}), 503
     except PikpakException as err:
         return jsonify(err), 500
 
